@@ -239,7 +239,23 @@ window.WorkCloud = (() => {
 .sc-shift-tag{display:inline-block;padding:1px 7px;border-radius:999px;background:#dcecff;color:#1f5a8f;font-size:10px;font-weight:600;line-height:1.6}
 @media(max-width:1050px){.sc-person-row{margin:3px 0}}
 </style>
-<dialog id="sc-shift-dialog" class="sc-dialog" aria-labelledby="sc-dialog-heading"><form id="sc-shift-form"><div class="sc-dialog-top"><h2 id="sc-dialog-heading">新增排班</h2><div class="sc-dialog-tags" id="sc-dialog-tags" role="group" aria-label="標籤"></div><button type="button" class="sc-close" data-close="sc-shift-dialog" aria-label="關閉">×</button></div><input type="hidden" id="sc-shift-id"><div class="sc-fields"><label>日期<input type="date" id="sc-date" required></label><label>人員<select id="sc-person" required></select></label><label>開始時間<input type="time" id="sc-start" value="09:00" required></label><label>結束時間<input type="time" id="sc-end" value="18:00" required></label><label class="sc-full">工作事項<textarea id="sc-task" rows="3" maxlength="1000" required placeholder="例如：出貨、盤點、客服"></textarea></label><div class="sc-full sc-break-row"><button type="button" class="sc-btn sc-toggle" id="sc-break1" aria-pressed="false">休一小時</button><span class="sc-hint" id="sc-break-note">按下後，這班合計時數會少 1 小時。</span></div></div><p class="sc-hint">結束時間早於開始時間時，視為隔日下班。</p><p class="sc-form-error" id="sc-shift-error" role="alert"></p><div class="sc-dialog-actions"><button type="button" class="sc-btn sc-delete" id="sc-delete-shift" hidden>刪除排班</button><button type="button" class="sc-btn" id="sc-copy-shift" hidden>複製排班</button><button type="button" class="sc-btn" data-close="sc-shift-dialog">取消</button><button type="submit" class="sc-btn primary">儲存排班</button></div></form></dialog>
+<style id="sc-time-style">
+.sc-time-wrap{position:relative;display:block;min-width:0}
+.sc-time-wrap input{width:100%;padding-right:40px!important;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.sc-time-wrap input.sc-time-bad{border-color:#cf3f4b!important;box-shadow:0 0 0 2px #f3c2c7}
+.sc-time-btn{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#5385ae;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.sc-time-btn:hover,.sc-time-btn[aria-expanded=true]{background:#dcecff;color:#25649b}
+.sc-time-pop{position:fixed;z-index:2147483000;display:flex;gap:6px;padding:8px;background:#fff;border:1px solid #bdd7ee;border-radius:12px;box-shadow:0 12px 40px #163b6440;color:#243b53}
+.sc-time-pop[hidden]{display:none}
+.sc-time-colwrap{display:flex;flex-direction:column;gap:4px}
+.sc-time-coltitle{font-size:12px;color:#607a94;text-align:center;font-weight:600}
+.sc-time-col{display:flex;flex-direction:column;gap:2px;overflow-y:auto;overscroll-behavior:contain;width:64px;scrollbar-width:thin}
+.sc-time-col.sc-time-mins{overflow:visible}
+.sc-time-opt{border:0;background:transparent;color:#244d70;border-radius:8px;padding:7px 0;font-size:15px;cursor:pointer;text-align:center;font-variant-numeric:tabular-nums;flex:none}
+.sc-time-opt:hover{background:#e7f2fc}
+.sc-time-opt[aria-selected=true]{background:#327bb9;color:#fff;font-weight:700}
+</style>
+<dialog id="sc-shift-dialog" class="sc-dialog" aria-labelledby="sc-dialog-heading"><form id="sc-shift-form"><div class="sc-dialog-top"><h2 id="sc-dialog-heading">新增排班</h2><div class="sc-dialog-tags" id="sc-dialog-tags" role="group" aria-label="標籤"></div><button type="button" class="sc-close" data-close="sc-shift-dialog" aria-label="關閉">×</button></div><input type="hidden" id="sc-shift-id"><div class="sc-fields"><label>日期<input type="date" id="sc-date" required></label><label>人員<select id="sc-person" required></select></label><label>開始時間<span class="sc-time-wrap"><input type="text" id="sc-start" value="09:00" required inputmode="numeric" autocomplete="off" maxlength="8" placeholder="HH:MM" spellcheck="false" aria-describedby="sc-shift-error"><button type="button" class="sc-time-btn" data-time-for="sc-start" aria-label="選擇開始時間" aria-haspopup="dialog" aria-expanded="false" tabindex="-1"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></span></label><label>結束時間<span class="sc-time-wrap"><input type="text" id="sc-end" value="18:00" required inputmode="numeric" autocomplete="off" maxlength="8" placeholder="HH:MM" spellcheck="false" aria-describedby="sc-shift-error"><button type="button" class="sc-time-btn" data-time-for="sc-end" aria-label="選擇結束時間" aria-haspopup="dialog" aria-expanded="false" tabindex="-1"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></span></label><label class="sc-full">工作事項<textarea id="sc-task" rows="3" maxlength="1000" required placeholder="例如：出貨、盤點、客服"></textarea></label><div class="sc-full sc-break-row"><button type="button" class="sc-btn sc-toggle" id="sc-break1" aria-pressed="false">休一小時</button><span class="sc-hint" id="sc-break-note">按下後，這班合計時數會少 1 小時。</span></div></div><p class="sc-hint">結束時間早於開始時間時，視為隔日下班。</p><p class="sc-form-error" id="sc-shift-error" role="alert"></p><div class="sc-dialog-actions"><button type="button" class="sc-btn sc-delete" id="sc-delete-shift" hidden>刪除排班</button><button type="button" class="sc-btn" id="sc-copy-shift" hidden>複製排班</button><button type="button" class="sc-btn" data-close="sc-shift-dialog">取消</button><button type="submit" class="sc-btn primary">儲存排班</button></div></form></dialog>
 <dialog id="sc-person-dialog" class="sc-dialog" aria-labelledby="sc-edit-person-heading"><form id="sc-person-edit-form"><div class="sc-dialog-top"><h2 id="sc-edit-person-heading">編輯人員</h2><button type="button" class="sc-close" data-close="sc-person-dialog" aria-label="關閉">×</button></div><input type="hidden" id="sc-edit-person-id"><label class="sc-edit-label">姓名<input id="sc-edit-person-name" maxlength="40" required></label><p class="sc-form-error" id="sc-person-error" role="alert"></p><div class="sc-dialog-actions"><button class="sc-btn sc-delete" id="sc-delete-person" type="button">刪除人員</button><button type="button" class="sc-btn" data-close="sc-person-dialog">取消</button><button class="sc-btn primary" type="submit">儲存</button></div></form></dialog>
 <style>#sc-quick-dialog{width:min(680px,94vw);max-height:90dvh;overflow:auto}.sc-quick-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0}.sc-quick-day{position:relative;display:flex;justify-content:center;align-items:center;min-height:42px;border:1px solid #bdd7ee;border-radius:8px;cursor:pointer}.sc-quick-day:has(input:checked){background:#327bb9;color:white!important;border-color:#327bb9}.sc-quick-day input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.sc-quick-day:focus-within{outline:2px solid #25649b}.sc-quick-time{display:flex;align-items:center;gap:8px;margin:10px 0;flex-wrap:wrap}.sc-quick-time input{min-width:0;flex:1}.sc-quick-week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:#607a94}</style>
 <dialog id="sc-quick-dialog" class="sc-dialog" aria-labelledby="sc-quick-heading"><form id="sc-quick-form"><div class="sc-dialog-top"><h2 id="sc-quick-heading">快速排班</h2><button type="button" class="sc-close" data-close="sc-quick-dialog" aria-label="關閉">×</button></div>
@@ -387,6 +403,96 @@ function renderCalendar(loadHolidays=true){
  const prefix=`${year}-${pad(month+1)}-`,shifts=state.shifts.filter(x=>x.date.startsWith(prefix)&&personSelected(x.personId));$('sc-count').textContent=`本月 ${shifts.length} 筆排班 · ${new Set(shifts.map(x=>x.personId)).size} 位人員`;renderKwResult(prefix,month);renderFilterTags();renderPersonStatus();
  if(loadHolidays){const last=new Date(start.getFullYear(),start.getMonth(),start.getDate()+count-1);refreshHolidayStatus([...new Set([start.getFullYear(),year,last.getFullYear()])]);}
 }
+// === 24 小時制時間輸入（編輯排班） ===
+function normalizeTimeText(raw){
+ let t=String(raw??'').trim();
+ t=t.replace(/[０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0)).replace(/[：﹕]/g,':').replace(/[.\s]/g,':');
+ if(!t)return null;
+ let h,m;
+ if(t.includes(':')){
+  const parts=t.split(':').filter((x,i,a)=>!(x===''&&(i===a.length-1)));
+  if(parts.length<1||parts.length>2||parts.some(x=>!/^\d{1,2}$/.test(x)))return null;
+  h=Number(parts[0]);m=parts.length===2?Number(parts[1]):0;
+ }else{
+  if(!/^\d{1,4}$/.test(t))return null;
+  if(t.length<=2){h=Number(t);m=0;}
+  else if(t.length===3){h=Number(t.slice(0,1));m=Number(t.slice(1));}
+  else{h=Number(t.slice(0,2));m=Number(t.slice(2));}
+ }
+ if(!(h>=0&&h<=23&&m>=0&&m<=59))return null;
+ return pad(h)+':'+pad(m);
+}
+const timeLastGood={};
+function timeLabelOf(input){return input.id==='sc-start'?'開始時間':'結束時間';}
+function setTimeValue(input,value){const v=normalizeTimeText(value)||'';input.value=v;if(v)timeLastGood[input.id]=v;input.classList.remove('sc-time-bad');}
+function commitTimeInput(input,showError=true){
+ const raw=input.value.trim();
+ if(!raw){input.classList.add('sc-time-bad');if(showError)$('sc-shift-error').textContent='請填寫'+timeLabelOf(input);return false;}
+ const v=normalizeTimeText(raw);
+ if(v===null){const back=timeLastGood[input.id]||'';input.value=back;input.classList.toggle('sc-time-bad',!back);if(showError)$('sc-shift-error').textContent=timeLabelOf(input)+'「'+raw+'」不是有效時間，請輸入例如 1430、9:30 或 18:00'+(back?'（已還原為 '+back+'）':'');return false;}
+ input.value=v;timeLastGood[input.id]=v;input.classList.remove('sc-time-bad');
+ if($('sc-shift-error').textContent.includes('不是有效時間')||$('sc-shift-error').textContent.startsWith('請填寫開始時間')||$('sc-shift-error').textContent.startsWith('請填寫結束時間'))$('sc-shift-error').textContent='';
+ return true;
+}
+function validateShiftTimes(){closeTimePop();const a=commitTimeInput($('sc-start'));const b=commitTimeInput($('sc-end'));return a&&b;}
+let timePop=null,timePopTarget=null,timePopHour=null,timePopMinute=null;
+function ensureTimePop(){
+ if(timePop)return timePop;
+ timePop=element('div','sc-time-pop');timePop.hidden=true;timePop.setAttribute('role','dialog');timePop.setAttribute('aria-label','選擇時間（24 小時制）');
+ const mk=(title,cls)=>{const w=element('div','sc-time-colwrap');w.append(element('div','sc-time-coltitle',title));const c=element('div','sc-time-col '+cls);c.setAttribute('role','listbox');c.setAttribute('aria-label',title);w.append(c);return [w,c];};
+ const [hw,hc]=mk('時','sc-time-hours'),[mw,mc]=mk('分','sc-time-mins');
+ for(let h=0;h<24;h++){const b=element('button','sc-time-opt',pad(h));b.type='button';b.dataset.hour=pad(h);b.setAttribute('role','option');hc.append(b);}
+ for(const m of ['00','30']){const b=element('button','sc-time-opt',m);b.type='button';b.dataset.minute=m;b.setAttribute('role','option');mc.append(b);}
+ timePop.append(hw,mw);
+ timePop.addEventListener('mousedown',e=>e.preventDefault());
+ timePop.addEventListener('click',e=>{
+  const b=e.target.closest('.sc-time-opt');if(!b||!timePopTarget)return;
+  const cur=normalizeTimeText(timePopTarget.value)||timeLastGood[timePopTarget.id]||'09:00';
+  let [h,m]=cur.split(':');
+  if(b.dataset.hour!==undefined){h=b.dataset.hour;timePopHour=h;applyPopValue(h,m);updatePopSelection();timePopTarget.focus({preventScroll:true});}
+  else{m=b.dataset.minute;applyPopValue(h,m);closeTimePop();timePopTarget?.focus({preventScroll:true});}
+ });
+ $('sc-shift-dialog').append(timePop);
+ return timePop;
+}
+function applyPopValue(h,m){if(!timePopTarget)return;setTimeValue(timePopTarget,h+':'+m);timePopTarget.dispatchEvent(new Event('change',{bubbles:true}));}
+function updatePopSelection(){
+ if(!timePop||!timePopTarget)return;
+ const cur=normalizeTimeText(timePopTarget.value);
+ const h=timePopHour??(cur?cur.slice(0,2):null),m=cur?cur.slice(3,5):null;
+ timePop.querySelectorAll('[data-hour]').forEach(b=>{b.setAttribute('aria-selected',b.dataset.hour===h?'true':'false');});
+ timePop.querySelectorAll('[data-minute]').forEach(b=>{b.setAttribute('aria-selected',b.dataset.minute===m?'true':'false');});
+}
+function positionTimePop(btn){
+ const r=btn.getBoundingClientRect();const pw=timePop.offsetWidth,ph=timePop.offsetHeight;const vw=window.innerWidth,vh=window.innerHeight;
+ let left=r.right-pw;left=Math.max(8,Math.min(left,vw-pw-8));
+ let top=r.bottom+6;if(top+ph>vh-8){const above=r.top-ph-6;top=above>=8?above:Math.max(8,vh-ph-8);}
+ timePop.style.left=left+'px';timePop.style.top=top+'px';
+}
+function openTimePop(input,btn){
+ ensureTimePop();
+ if(timePopTarget===input&&!timePop.hidden){closeTimePop();return;}
+ commitTimeInput(input,false);
+ timePopTarget=input;timePopHour=null;
+ document.querySelectorAll('.sc-time-btn').forEach(b=>b.setAttribute('aria-expanded',b===btn?'true':'false'));
+ timePop.hidden=false;updatePopSelection();
+ const col=timePop.querySelector('.sc-time-hours');col.style.maxHeight=Math.min(260,Math.max(150,window.innerHeight-140))+'px';
+ positionTimePop(btn);
+ const sel=col.querySelector('[aria-selected=true]')||col.firstElementChild;if(sel)col.scrollTop=Math.max(0,sel.offsetTop-col.clientHeight/2+sel.offsetHeight/2);
+}
+function closeTimePop(){if(!timePop||timePop.hidden)return;timePop.hidden=true;document.querySelectorAll('.sc-time-btn').forEach(b=>b.setAttribute('aria-expanded','false'));}
+for(const id of ['sc-start','sc-end']){
+ const input=$(id);
+ input.addEventListener('blur',()=>commitTimeInput(input));
+ input.addEventListener('input',()=>input.classList.remove('sc-time-bad'));
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commitTimeInput(input);closeTimePop();}else if(e.key==='Escape'&&timePop&&!timePop.hidden){e.preventDefault();e.stopPropagation();closeTimePop();}});
+}
+document.querySelectorAll('.sc-time-btn').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();openTimePop($(btn.dataset.timeFor),btn);}));
+document.addEventListener('pointerdown',e=>{if(!timePop||timePop.hidden)return;if(timePop.contains(e.target)||e.target.closest?.('.sc-time-btn'))return;closeTimePop();},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&timePop&&!timePop.hidden){e.preventDefault();e.stopPropagation();closeTimePop();}},true);
+$('sc-shift-dialog').addEventListener('close',closeTimePop);
+$('sc-shift-dialog').addEventListener('scroll',e=>{if(timePop&&timePop.contains(e.target))return;closeTimePop();},true);
+window.addEventListener('resize',closeTimePop);
 function render(){renderPeople();renderCalendar();window.WorkCloud.refreshLock()}
 $('sc-person-all').addEventListener('click',()=>{selectedPersonId=null;renderPeople();renderCalendar(false);});
 $('sc-kw').addEventListener('input',()=>renderCalendar(false));
@@ -402,13 +508,13 @@ function openShift(date,personId,shift){
  if(!state.people.length){notify('請先在左側或上方新增人員');$('sc-person-name').focus();return;}
  $('sc-shift-form').reset();$('sc-shift-error').textContent='';$('sc-shift-id').value=shift?.id||'';$('sc-dialog-heading').textContent=shift?'編輯排班':'新增排班';$('sc-delete-shift').hidden=!shift;$('sc-copy-shift').hidden=!shift;
  $('sc-person').replaceChildren(...state.people.map(p=>{const o=element('option','',p.name);o.value=p.id;return o}));
- $('sc-date').value=date;$('sc-person').value=personId||state.people[0].id;$('sc-start').value=shift?.start||'09:00';$('sc-end').value=shift?.end||'18:00';$('sc-task').value=shift?.task||'';setBreak(!!shift&&Number(shift.breakHours)>0);dialogTags=shiftTags(shift);renderDialogTags();$('sc-shift-dialog').showModal();autosize($('sc-task'));
+ $('sc-date').value=date;$('sc-person').value=personId||state.people[0].id;setTimeValue($('sc-start'),shift?.start||'09:00');setTimeValue($('sc-end'),shift?.end||'18:00');closeTimePop();$('sc-task').value=shift?.task||'';setBreak(!!shift&&Number(shift.breakHours)>0);dialogTags=shiftTags(shift);renderDialogTags();$('sc-shift-dialog').showModal();autosize($('sc-task'));
 }
 function openPerson(person){if(!window.WorkCloud.canEditSchedule())return;$('sc-edit-person-id').value=person.id;$('sc-edit-person-name').value=person.name;$('sc-person-error').textContent='';$('sc-person-dialog').showModal()}
 $('sc-person-form').addEventListener('submit',event=>{event.preventDefault();if(!window.WorkCloud.canEditSchedule())return;const name=$('sc-person-name').value.trim();if(!name)return;if(state.people.some(p=>p.name===name)){notify('此人員已經存在');return;}state.people.push({id:uid(),name});save();$('sc-person-name').value='';renderPeople();});
 $('sc-person-edit-form').addEventListener('submit',event=>{event.preventDefault();if(!window.WorkCloud.canEditSchedule())return;const id=$('sc-edit-person-id').value,name=$('sc-edit-person-name').value.trim();if(!name){$('sc-person-error').textContent='請輸入姓名';return;}if(state.people.some(p=>p.id!==id&&p.name===name)){$('sc-person-error').textContent='此姓名已存在';return;}const person=state.people.find(p=>p.id===id);if(!person)return;person.name=name;save();render();$('sc-person-dialog').close();});
 $('sc-delete-person').addEventListener('click',()=>{if(!window.WorkCloud.canEditSchedule())return;const id=$('sc-edit-person-id').value;if(state.shifts.some(s=>s.personId===id)){$('sc-person-error').textContent='此人員仍有排班，請先刪除或改派相關班次。';return;}state.people=state.people.filter(p=>p.id!==id);save();renderPeople();$('sc-person-dialog').close()});
-$('sc-shift-form').addEventListener('submit',event=>{event.preventDefault();if(!window.WorkCloud.canEditSchedule())return;const item={id:$('sc-shift-id').value||uid(),personId:$('sc-person').value,date:$('sc-date').value,start:$('sc-start').value,end:$('sc-end').value,task:$('sc-task').value.trim(),breakHours:breakOn()?1:0,tags:[...dialogTags]};
+$('sc-shift-form').addEventListener('submit',event=>{event.preventDefault();if(!window.WorkCloud.canEditSchedule())return;if(!validateShiftTimes())return;const item={id:$('sc-shift-id').value||uid(),personId:$('sc-person').value,date:$('sc-date').value,start:$('sc-start').value,end:$('sc-end').value,task:$('sc-task').value.trim(),breakHours:breakOn()?1:0,tags:[...dialogTags]};
  if(!item.task){$('sc-shift-error').textContent='請填寫工作事項';return;}
  if(item.start===item.end){$('sc-shift-error').textContent='開始與結束時間不能相同';return;}
  if(!state.people.some(p=>p.id===item.personId))return;
@@ -416,6 +522,7 @@ $('sc-shift-form').addEventListener('submit',event=>{event.preventDefault();if(!
  const stored=save();view=new Date(Number(item.date.slice(0,4)),Number(item.date.slice(5,7))-1,1);renderCalendar();$('sc-shift-dialog').close();if(stored)notify('已儲存排班');
 });
 $('sc-copy-shift').addEventListener('click',()=>{if(!window.WorkCloud.canEditSchedule())return;
+ if(!validateShiftTimes())return;
  if(!$('sc-shift-form').reportValidity())return;
  const task=$('sc-task').value.trim();
  if(!task){$('sc-shift-error').textContent='請填寫工作事項';return;}
